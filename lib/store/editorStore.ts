@@ -1,15 +1,16 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
-import { Background, DeviceLayer, Layer, Project, Scene, TextLayer } from '@/lib/model/types';
+import { Background, DeviceLayer, Layer, Project, Scene, SCHEMA_VERSION, TextLayer } from '@/lib/model/types';
+import { uid } from '@/lib/util/id';
 import { Template } from '@/lib/templates';
 
 function newDevice(): DeviceLayer {
-  return { id: crypto.randomUUID(), type: 'device', cx: 0.5, cy: 0.5, rotation: 0, frameId: 'iphone-67', screenshotSrc: null, heightFrac: 0.82, tilt: 0 };
+  return { id: uid(), type: 'device', cx: 0.5, cy: 0.5, rotation: 0, frameId: 'iphone-67', screenshotSrc: null, heightFrac: 0.82, tilt: 0 };
 }
 
 function newText(): TextLayer {
   return {
-    id: crypto.randomUUID(),
+    id: uid(),
     type: 'text',
     cx: 0.5,
     cy: 0.12,
@@ -25,11 +26,11 @@ function newText(): TextLayer {
 }
 
 function newScene(name: string): Scene {
-  return { id: crypto.randomUUID(), name, background: { type: 'gradient', from: '#6366f1', to: '#a855f7', angle: 135 }, layers: [newDevice()] };
+  return { id: uid(), name, background: { type: 'gradient', from: '#6366f1', to: '#a855f7', angle: 135 }, layers: [newDevice()] };
 }
 
 function cloneScene(scene: Scene): Scene {
-  return { ...scene, id: crypto.randomUUID(), layers: scene.layers.map((l) => ({ ...l, id: crypto.randomUUID() })) };
+  return { ...scene, id: uid(), layers: scene.layers.map((l) => ({ ...l, id: uid() })) };
 }
 
 function renumber(scenes: Scene[]): Scene[] {
@@ -37,7 +38,7 @@ function renumber(scenes: Scene[]): Scene[] {
 }
 
 function freshProject(): Project {
-  return { id: crypto.randomUUID(), name: 'My screenshots', scenes: [newScene('Screen 1')] };
+  return { schemaVersion: SCHEMA_VERSION, id: uid(), name: 'My screenshots', scenes: [newScene('Screen 1')] };
 }
 
 const initialScene: Scene = {
@@ -46,7 +47,7 @@ const initialScene: Scene = {
   background: { type: 'gradient', from: '#6366f1', to: '#a855f7', angle: 135 },
   layers: [{ ...newDevice(), id: 'device-1' }],
 };
-const initialProject: Project = { id: 'project-1', name: 'My screenshots', scenes: [initialScene] };
+const initialProject: Project = { schemaVersion: SCHEMA_VERSION, id: 'project-1', name: 'My screenshots', scenes: [initialScene] };
 
 interface LayerPatch {
   id: string;
@@ -216,7 +217,7 @@ export const useEditorStore = create<EditorState>()(
             const idx = sc.layers.findIndex((l) => l.id === id);
             if (idx < 0) return sc;
             const src = sc.layers[idx];
-            const copy = { ...src, id: crypto.randomUUID(), cx: Math.min(0.97, src.cx + 0.03), cy: Math.min(0.97, src.cy + 0.03) } as Layer;
+            const copy = { ...src, id: uid(), cx: Math.min(0.97, src.cx + 0.03), cy: Math.min(0.97, src.cy + 0.03) } as Layer;
             createdId = copy.id;
             const layers = [...sc.layers];
             layers.splice(idx + 1, 0, copy);

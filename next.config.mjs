@@ -8,6 +8,13 @@ const nextConfig = {
   // are SSR'd) requires the native `canvas` package. We only ever render Konva
   // in the browser, so alias `canvas` to an empty module to neutralize the
   // server-side import instead of installing a heavy native dependency.
+  // Turbopack (Next 16's default bundler) is configured via resolveAlias; the
+  // webpack equivalent below is kept for `next build --webpack`.
+  turbopack: {
+    resolveAlias: {
+      canvas: './lib/empty.js',
+    },
+  },
   webpack: (config) => {
     config.resolve = config.resolve || {};
     config.resolve.alias = { ...(config.resolve.alias || {}), canvas: false };

@@ -1,12 +1,11 @@
 import { Background, Layer } from '@/lib/model/types';
+import { uid } from '@/lib/util/id';
 
 export interface Template {
   id: string;
   name: string;
   build: () => { background: Background; layers: Layer[] };
 }
-
-const uid = () => crypto.randomUUID();
 
 function device(patch: Partial<{ cx: number; cy: number; heightFrac: number; tilt: number; rotation: number; frameId: string }> = {}): Layer {
   return {

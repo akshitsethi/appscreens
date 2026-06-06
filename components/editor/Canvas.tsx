@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Stage,
   Layer as KLayer,
@@ -18,6 +18,7 @@ import { getPreset } from '@/lib/presets/devicePresets';
 import { getFrame } from '@/lib/frames/catalog';
 import { Background, DeviceLayer, DevicePreset, FrameSpec, Layer, Scene, TextLayer } from '@/lib/model/types';
 import { fitRect, gradientPoints, roundRectPath } from '@/lib/render/geometry';
+import { renderSceneToCanvas } from '@/lib/render/renderScene';
 
 type KEvt = Konva.KonvaEventObject<MouseEvent | TouchEvent>;
 
@@ -216,7 +217,86 @@ function InlineTextEditor({ layer, W, H, onChange, onDone }: { layer: TextLayer;
   );
 }
 
-function SceneStage({ scene, preset, fit, isActive, index, total }: { scene: Scene; preset: DevicePreset; fit: number; isActive: boolean; index: number; total: number }) {
+// Render inactive-scene thumbnails one at a time. Each offscreen render briefly
+// allocates a full-resolution Konva stage, so generating every thumbnail at once
+// (e.g. on first load with many screens) would spike memory; a serial queue
+// keeps the peak at roughly one stage.
+let thumbQueue: Promise<unknown> = Promise.resolve();
+function enqueueThumb<T>(task: () => Promise<T>): Promise<T> {
+  const run = thumbQueue.then(task, task);
+  thumbQueue = run.catch(() => {});
+  return run;
+}
+
+// Shared chrome around a scene in the filmstrip: the name chip, hover controls
+// (reorder / duplicate / delete), and the framed preview box. Used by both the
+// live active scene and the static inactive thumbnails.
+function SceneFrame({ scene, isActive, total, fit, W, H, children }: { scene: Scene; isActive: boolean; total: number; fit: number; W: number; H: number; children: ReactNode }) {
+  const setActiveScene = useEditorStore((s) => s.setActiveScene);
+  const duplicateScene = useEditorStore((s) => s.duplicateScene);
+  const deleteScene = useEditorStore((s) => s.deleteScene);
+  const reorderScene = useEditorStore((s) => s.reorderScene);
+  const activate = () => {
+    if (!isActive) setActiveScene(scene.id);
+  };
+
+  return (
+    <div className="group shrink-0 flex flex-col items-center gap-2" onMouseDown={activate}>
+      <div className="flex items-center gap-1 h-6">
+        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full transition ${isActive ? 'bg-brand text-white shadow-sm' : 'text-muted'}`}>{scene.name}</span>
+        <div className="opacity-0 group-hover:opacity-100 flex items-center text-muted transition">
+          <button onClick={(e) => { e.stopPropagation(); reorderScene(scene.id, 'left'); }} className="p-1 rounded hover:text-fg hover:bg-panel2" title="Move left"><ChevronLeft size={14} /></button>
+          <button onClick={(e) => { e.stopPropagation(); reorderScene(scene.id, 'right'); }} className="p-1 rounded hover:text-fg hover:bg-panel2" title="Move right"><ChevronRight size={14} /></button>
+          <button onClick={(e) => { e.stopPropagation(); duplicateScene(scene.id); }} className="p-1 rounded hover:text-fg hover:bg-panel2" title="Duplicate screen"><Copy size={13} /></button>
+          {total > 1 && (
+            <button onClick={(e) => { e.stopPropagation(); deleteScene(scene.id); }} className="p-1 rounded hover:text-red-400 hover:bg-panel2" title="Delete screen"><Trash2 size={13} /></button>
+          )}
+        </div>
+      </div>
+      <div className={`rounded-[20px] overflow-hidden transition ${isActive ? 'ring-2 ring-brand shadow-2xl shadow-brand/10' : 'ring-1 ring-line shadow-xl shadow-black/20'}`} style={{ width: W * fit, height: H * fit }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Inactive scenes render as a static raster thumbnail instead of a live Konva
+// stage, so a project with many screens doesn't mount many full-resolution
+// (retina-scaled) canvases at once. While a scene is inactive its content can't
+// change (editing requires activating it first), so this regenerates only on
+// scene / preset / fit changes.
+function SceneThumb({ scene, preset, fit, total }: { scene: Scene; preset: DevicePreset; fit: number; total: number }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const W = preset.w;
+  const H = preset.h;
+
+  useEffect(() => {
+    let cancelled = false;
+    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const ratio = Math.max(0.05, fit * dpr);
+    enqueueThumb(() => renderSceneToCanvas(scene, preset, ratio))
+      .then((canvas) => {
+        if (!cancelled) setUrl(canvas.toDataURL('image/png'));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [scene, preset, fit]);
+
+  return (
+    <SceneFrame scene={scene} isActive={false} total={total} fit={fit} W={W} H={H}>
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- offscreen-rendered data-URL thumbnail
+        <img src={url} alt={scene.name} className="w-full h-full" draggable={false} />
+      ) : (
+        <div className="w-full h-full grid place-items-center bg-panel2 text-xs text-muted">…</div>
+      )}
+    </SceneFrame>
+  );
+}
+
+function SceneStage({ scene, preset, fit, isActive, total }: { scene: Scene; preset: DevicePreset; fit: number; isActive: boolean; total: number }) {
   const selectedIds = useEditorStore((s) => s.selectedIds);
   const editingId = useEditorStore((s) => s.editingId);
   const select = useEditorStore((s) => s.select);
@@ -226,9 +306,6 @@ function SceneStage({ scene, preset, fit, isActive, index, total }: { scene: Sce
   const setActiveScene = useEditorStore((s) => s.setActiveScene);
   const updateLayer = useEditorStore((s) => s.updateLayer);
   const updateLayers = useEditorStore((s) => s.updateLayers);
-  const duplicateScene = useEditorStore((s) => s.duplicateScene);
-  const deleteScene = useEditorStore((s) => s.deleteScene);
-  const reorderScene = useEditorStore((s) => s.reorderScene);
 
   const W = preset.w;
   const H = preset.h;
@@ -334,19 +411,7 @@ function SceneStage({ scene, preset, fit, isActive, index, total }: { scene: Sce
     : null;
 
   return (
-    <div className="group shrink-0 flex flex-col items-center gap-2" onMouseDown={activate}>
-      <div className="flex items-center gap-1 h-6">
-        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full transition ${isActive ? 'bg-brand text-white shadow-sm' : 'text-muted'}`}>{scene.name}</span>
-        <div className="opacity-0 group-hover:opacity-100 flex items-center text-muted transition">
-          <button onClick={(e) => { e.stopPropagation(); reorderScene(scene.id, 'left'); }} className="p-1 rounded hover:text-fg hover:bg-panel2" title="Move left"><ChevronLeft size={14} /></button>
-          <button onClick={(e) => { e.stopPropagation(); reorderScene(scene.id, 'right'); }} className="p-1 rounded hover:text-fg hover:bg-panel2" title="Move right"><ChevronRight size={14} /></button>
-          <button onClick={(e) => { e.stopPropagation(); duplicateScene(scene.id); }} className="p-1 rounded hover:text-fg hover:bg-panel2" title="Duplicate screen"><Copy size={13} /></button>
-          {total > 1 && (
-            <button onClick={(e) => { e.stopPropagation(); deleteScene(scene.id); }} className="p-1 rounded hover:text-red-400 hover:bg-panel2" title="Delete screen"><Trash2 size={13} /></button>
-          )}
-        </div>
-      </div>
-      <div className={`rounded-[20px] overflow-hidden transition ${isActive ? 'ring-2 ring-brand shadow-2xl shadow-brand/10' : 'ring-1 ring-line shadow-xl shadow-black/20'}`} style={{ width: W * fit, height: H * fit }}>
+    <SceneFrame scene={scene} isActive={isActive} total={total} fit={fit} W={W} H={H}>
         <div style={{ position: 'relative', width: W, height: H, transform: `scale(${fit})`, transformOrigin: 'top left' }}>
           <Stage
             ref={stageRef}
@@ -391,8 +456,7 @@ function SceneStage({ scene, preset, fit, isActive, index, total }: { scene: Sce
           </Stage>
           {isActive && editingLayer && <InlineTextEditor layer={editingLayer} W={W} H={H} onChange={(p) => updateLayer(editingLayer.id, p)} onDone={() => setEditing(null)} />}
         </div>
-      </div>
-    </div>
+    </SceneFrame>
   );
 }
 
@@ -433,9 +497,13 @@ export default function Canvas() {
     <div ref={containerRef} className="w-full h-full overflow-x-auto overflow-y-hidden">
       <div className="h-full flex items-center gap-4 px-8 w-max">
         {fit > 0 &&
-          scenes.map((sc, i) => (
+          scenes.map((sc) => (
             <div key={sc.id} ref={(el) => { wrapperRefs.current[sc.id] = el; }}>
-              <SceneStage scene={sc} preset={preset} fit={fit} isActive={sc.id === activeSceneId} index={i} total={scenes.length} />
+              {sc.id === activeSceneId ? (
+                <SceneStage scene={sc} preset={preset} fit={fit} isActive total={scenes.length} />
+              ) : (
+                <SceneThumb scene={sc} preset={preset} fit={fit} total={scenes.length} />
+              )}
             </div>
           ))}
         {fit > 0 && (

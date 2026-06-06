@@ -171,23 +171,37 @@ function ExportControls() {
   const setExportPreset = useEditorStore((s) => s.setExportPreset);
   const previewPreset = getPreset(presetId);
   const [busy, setBusy] = useState<string | null>(null);
+  const [pngBusy, setPngBusy] = useState(false);
 
   const onZip = async () => {
+    setBusy('Rendering…');
     try {
-      setBusy('Rendering…');
       await exportZip(project, exportPresetId, (done, total) => setBusy(`Rendering ${done}/${total}…`));
-      setBusy(null);
     } catch (err) {
-      setBusy('Export failed');
       console.error(err);
+      alert('Export failed. Please try again.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onPng = async () => {
+    setPngBusy(true);
+    try {
+      await exportScenePng(activeScene, previewPreset);
+    } catch (err) {
+      console.error(err);
+      alert('Could not export this screen. Please try again.');
+    } finally {
+      setPngBusy(false);
     }
   };
 
   return (
     <section className="space-y-3">
       <Label>Export</Label>
-      <button onClick={() => exportScenePng(activeScene, previewPreset)} className="w-full flex items-center justify-center gap-2 bg-panel2 hover:brightness-110 rounded-lg py-2 text-sm font-medium transition">
-        <Download size={15} /> This screen · {previewPreset.w}×{previewPreset.h}
+      <button onClick={onPng} disabled={pngBusy} className="w-full flex items-center justify-center gap-2 bg-panel2 hover:brightness-110 disabled:opacity-50 rounded-lg py-2 text-sm font-medium transition">
+        <Download size={15} /> {pngBusy ? 'Exporting…' : `This screen · ${previewPreset.w}×${previewPreset.h}`}
       </button>
       <label className="block space-y-1.5">
         <span className="text-xs text-muted">ZIP export size</span>

@@ -46,6 +46,7 @@ export default function EditorShell() {
   const [fontsOpen, setFontsOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved');
 
   const project = useEditorStore((s) => s.project);
   const presetId = useEditorStore((s) => s.presetId);
@@ -80,9 +81,24 @@ export default function EditorShell() {
   }, [loadProject]);
 
   useEffect(() => {
-    const t = setTimeout(() => saveToLocalStorage(project), 600);
+    setSaveState('saving');
+    const t = setTimeout(() => {
+      setSaveState(saveToLocalStorage(project) ? 'saved' : 'error');
+    }, 600);
     return () => clearTimeout(t);
   }, [project]);
+
+  // Warn before leaving if the last autosave failed (localStorage full, etc.):
+  // the in-browser copy is stale, so unsaved work would be lost on reload.
+  useEffect(() => {
+    if (saveState !== 'error') return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [saveState]);
 
   useEffect(() => {
     const families = project.scenes.flatMap((sc) =>
@@ -173,6 +189,12 @@ export default function EditorShell() {
           onChange={(e) => setProjectName(e.target.value)}
           className="bg-transparent text-sm text-muted hover:text-fg focus:text-fg outline-none focus:bg-panel2 rounded-md px-2 py-1 min-w-0 w-40 transition"
         />
+        <span
+          className={`text-xs hidden md:inline ${saveState === 'error' ? 'text-amber-500' : 'text-muted'}`}
+          title={saveState === 'error' ? 'Autosave failed — your browser storage is likely full. Use Save to download a backup.' : undefined}
+        >
+          {saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Autosave failed — use Save' : 'Saved'}
+        </span>
         <span className="w-px h-6 bg-line" />
         <label className="flex items-center gap-2 text-sm">
           <span className="text-xs text-muted hidden sm:inline">Size</span>

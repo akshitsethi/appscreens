@@ -5,6 +5,7 @@ import { GripVertical, Search, X } from 'lucide-react';
 import { useActiveScene, useEditorStore } from '@/lib/store/editorStore';
 import { GOOGLE_FONTS, ensureGoogleFonts } from '@/lib/fonts';
 import { useDraggable } from '@/lib/hooks/useDraggable';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 function FontRow({
   family,
@@ -57,6 +58,8 @@ export default function FontModal({ open, onClose }: { open: boolean; onClose: (
   const selectedIds = useEditorStore((s) => s.selectedIds);
   const updateLayer = useEditorStore((s) => s.updateLayer);
   const layer = selectedIds.length === 1 ? scene.layers.find((l) => l.id === selectedIds[0]) : undefined;
+
+  useEscapeKey(open, onClose);
 
   if (!open || !layer || layer.type !== 'text') return null;
 

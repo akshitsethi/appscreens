@@ -1,5 +1,5 @@
 import Konva from 'konva';
-import { DevicePreset, Scene } from '@/lib/model/types';
+import { DevicePreset, Scene, TextLayer } from '@/lib/model/types';
 import { getFrame } from '@/lib/frames/catalog';
 import { fitRect, gradientPoints, roundRectPath } from './geometry';
 
@@ -21,7 +21,18 @@ export async function renderSceneToCanvas(
   preset: DevicePreset,
   pixelRatio = 1,
 ): Promise<HTMLCanvasElement> {
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
+  // Make sure every font this scene uses is actually downloaded before we
+  // rasterize. document.fonts.ready only awaits already-pending loads, and
+  // drawing text to a canvas never triggers a webfont fetch on its own — so
+  // without an explicit load() a freshly-picked or just-loaded family would
+  // silently export in a fallback face.
+  if (typeof document !== 'undefined' && document.fonts?.load) {
+    const specs = new Set(
+      scene.layers
+        .filter((l): l is TextLayer => l.type === 'text')
+        .map((l) => `${l.italic ? 'italic ' : ''}${l.bold ? 700 : 400} 16px "${l.fontFamily}"`),
+    );
+    await Promise.all(Array.from(specs, (spec) => document.fonts.load(spec).catch(() => [])));
     try {
       await document.fonts.ready;
     } catch {

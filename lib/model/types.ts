@@ -49,10 +49,15 @@ export interface Scene {
 // images) are stored as data URLs so a serialized project is self-contained
 // and survives reloads / file import-export.
 export interface Project {
+  schemaVersion: number;
   id: string;
   name: string;
   scenes: Scene[];
 }
+
+// Bump when the Project shape changes incompatibly; loaders use this to migrate
+// (or best-effort load) older files. Files without it are treated as v1.
+export const SCHEMA_VERSION = 1;
 
 // Geometry of a frame's transparent screen cutout, in the frame's own
 // coordinate space (its SVG viewBox). Screenshots are clipped into this rect.

@@ -1,17 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useEditorStore } from '@/lib/store/editorStore';
 import { getPreset } from '@/lib/presets/devicePresets';
 import { renderSceneToCanvas } from '@/lib/render/renderScene';
 import { TEMPLATES } from '@/lib/templates';
+import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 export default function TemplatesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const presetId = useEditorStore((s) => s.presetId);
   const applyTemplate = useEditorStore((s) => s.applyTemplate);
   const preset = getPreset(presetId);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEscapeKey(open, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -31,11 +35,16 @@ export default function TemplatesModal({ open, onClose }: { open: boolean; onClo
     };
   }, [open, preset]);
 
+  // Move focus into the dialog on open so it's keyboard/screen-reader reachable.
+  useEffect(() => {
+    if (open) dialogRef.current?.focus();
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm grid place-items-center p-6" onClick={onClose}>
-      <div className="bg-app border border-line rounded-2xl shadow-2xl w-full max-w-3xl p-5" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Start from a template" className="bg-app border border-line rounded-2xl shadow-2xl w-full max-w-3xl p-5 outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Start from a template</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-panel2 transition" title="Close">
