@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="1668" viewBox="0 0 428 556" fill="none">
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M 30 2 H 398 A 28 28 0 0 1 426 30 V 526 A 28 28 0 0 1 398 554 H 30 A 28 28 0 0 1 2 526 V 30 A 28 28 0 0 1 30 2 Z
+       M 36 22 H 392 A 14 14 0 0 1 406 36 V 520 A 14 14 0 0 1 392 534 H 36 A 14 14 0 0 1 22 520 V 36 A 14 14 0 0 1 36 22 Z"
+    fill="#0b0b0d"
+    stroke="#2c2c31"
+    stroke-width="2"
+  />
+  <circle cx="214" cy="12" r="3.5" fill="#23232a" />
+</svg>

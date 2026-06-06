@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1236" height="2604" viewBox="0 0 412 868" fill="none">
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M 46 2 H 366 A 44 44 0 0 1 410 46 V 822 A 44 44 0 0 1 366 866 H 46 A 44 44 0 0 1 2 822 V 46 A 44 44 0 0 1 46 2 Z
+       M 38 12 H 374 A 26 26 0 0 1 400 38 V 830 A 26 26 0 0 1 374 856 H 38 A 26 26 0 0 1 12 830 V 38 A 26 26 0 0 1 38 12 Z"
+    fill="#0b0b0d"
+    stroke="#2c2c31"
+    stroke-width="2"
+  />
+  <!-- centered punch-hole camera -->
+  <circle cx="206" cy="34" r="9" fill="#0b0b0d" />
+</svg>

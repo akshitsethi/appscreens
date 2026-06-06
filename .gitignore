@@ -1,0 +1,8 @@
+node_modules
+.next
+.claude
+out
+.wrangler
+*.log
+.DS_Store
+.env*.local

@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+/* Class-based dark mode */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Semantic color tokens -> Tailwind utilities (bg-app, text-fg, border-line, ...).
+   `inline` keeps the var reference so utilities update when .dark swaps the vars. */
+@theme inline {
+  --color-app: var(--app);
+  --color-panel: var(--panel);
+  --color-panel2: var(--panel2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-canvas: var(--canvas);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --font-sans: var(--font-ui);
+}
+
+:root {
+  /* Light theme */
+  --app: #ffffff;
+  --panel: #f4f4f6;
+  --panel2: #e7e7ec;
+  --line: #e3e3e8;
+  --fg: #1a1a1f;
+  --muted: #6b6b76;
+  --canvas: #ebebf1;
+  --brand: #6366f1;
+  --brand-hover: #4f46e5;
+  --font-ui: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.dark {
+  /* Dark theme */
+  --app: #0b0b0d;
+  --panel: #1a1a1e;
+  --panel2: #27272d;
+  --line: #2a2a31;
+  --fg: #f3f3f5;
+  --muted: #9a9aa6;
+  --canvas: #141417;
+  --brand: #6366f1;
+  --brand-hover: #818cf8;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Brand-colored range sliders in both themes */
+input[type="range"] {
+  accent-color: var(--brand);
+}
+
+/* Subtle, theme-aware scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel2) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--panel2);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  background-clip: padding-box;
+}
+
+/* react-colorful sizing */
+.react-colorful {
+  width: 100% !important;
+  height: 160px !important;
+}

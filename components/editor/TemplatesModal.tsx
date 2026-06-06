@@ -1,0 +1,64 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { useEditorStore } from '@/lib/store/editorStore';
+import { getPreset } from '@/lib/presets/devicePresets';
+import { renderSceneToCanvas } from '@/lib/render/renderScene';
+import { TEMPLATES } from '@/lib/templates';
+
+export default function TemplatesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const presetId = useEditorStore((s) => s.presetId);
+  const applyTemplate = useEditorStore((s) => s.applyTemplate);
+  const preset = getPreset(presetId);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      const out: Record<string, string> = {};
+      for (const t of TEMPLATES) {
+        const { background, layers } = t.build();
+        const canvas = await renderSceneToCanvas({ id: t.id, name: t.name, background, layers }, preset, 420 / preset.h);
+        if (cancelled) return;
+        out[t.id] = canvas.toDataURL('image/png');
+        setThumbs((prev) => ({ ...prev, [t.id]: out[t.id] }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, preset]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm grid place-items-center p-6" onClick={onClose}>
+      <div className="bg-app border border-line rounded-2xl shadow-2xl w-full max-w-3xl p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold">Start from a template</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-panel2 transition" title="Close">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="grid grid-cols-5 gap-3">
+          {TEMPLATES.map((t) => (
+            <button key={t.id} onClick={() => { applyTemplate(t); onClose(); }} className="group text-left">
+              <div className="rounded-xl overflow-hidden ring-1 ring-line group-hover:ring-2 group-hover:ring-brand transition bg-panel2 grid place-items-center" style={{ aspectRatio: `${preset.w} / ${preset.h}` }}>
+                {thumbs[t.id] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- dynamic data-URL thumbnail
+                  <img src={thumbs[t.id]} alt={t.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs text-muted">…</span>
+                )}
+              </div>
+              <p className="mt-2 text-sm text-center text-fg group-hover:text-brand transition">{t.name}</p>
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted mt-4 text-center">Applying a template replaces the current screen&apos;s background and layers.</p>
+      </div>
+    </div>
+  );
+}

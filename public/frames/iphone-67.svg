@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1236" height="2568" viewBox="0 0 412 856" fill="none">
+  <!-- Body bezel: outer rounded rect with the screen punched out (evenodd),
+       leaving the screen area transparent so the screenshot beneath shows through. -->
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M 64 2 H 348 A 62 62 0 0 1 410 64 V 792 A 62 62 0 0 1 348 854 H 64 A 62 62 0 0 1 2 792 V 64 A 62 62 0 0 1 64 2 Z
+       M 62 18 H 350 A 46 46 0 0 1 396 64 V 792 A 46 46 0 0 1 350 838 H 62 A 46 46 0 0 1 16 792 V 64 A 46 46 0 0 1 62 18 Z"
+    fill="#0b0b0d"
+    stroke="#2c2c31"
+    stroke-width="2"
+  />
+  <!-- Dynamic Island -->
+  <rect x="152" y="40" width="108" height="30" rx="15" fill="#0b0b0d" />
+</svg>
