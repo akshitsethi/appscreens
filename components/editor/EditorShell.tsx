@@ -35,7 +35,7 @@ function HeaderButton({ onClick, children }: { onClick: () => void; children: Re
 
 function IconBtn({ onClick, disabled, title, children }: { onClick: () => void; disabled?: boolean; title: string; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} disabled={disabled} title={title} className="w-9 h-9 rounded-lg bg-panel2 hover:brightness-110 grid place-items-center transition disabled:opacity-40 disabled:cursor-not-allowed">
+    <button onClick={onClick} disabled={disabled} title={title} aria-label={title} className="w-9 h-9 rounded-lg bg-panel2 hover:brightness-110 grid place-items-center transition disabled:opacity-40 disabled:cursor-not-allowed">
       {children}
     </button>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useEditorStore } from '@/lib/store/editorStore';
 import { getPreset } from '@/lib/presets/devicePresets';
@@ -42,12 +42,30 @@ export default function TemplatesModal({ open, onClose }: { open: boolean; onClo
 
   if (!open) return null;
 
+  // Keep Tab focus within the dialog while it's open.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !dialogRef.current) return;
+    const f = dialogRef.current.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    if (!f.length) return;
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 backdrop-blur-sm grid place-items-center p-6" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Start from a template" className="bg-app border border-line rounded-2xl shadow-2xl w-full max-w-3xl p-5 outline-none" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Start from a template" onKeyDown={onKeyDown} className="bg-app border border-line rounded-2xl shadow-2xl w-full max-w-3xl p-5 outline-none" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold">Start from a template</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-panel2 transition" title="Close">
+          <button onClick={onClose} className="p-1.5 rounded-lg text-muted hover:text-fg hover:bg-panel2 transition" title="Close" aria-label="Close">
             <X size={18} />
           </button>
         </div>

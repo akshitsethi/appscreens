@@ -272,8 +272,10 @@ function SceneThumb({ scene, preset, fit, total }: { scene: Scene; preset: Devic
 
   useEffect(() => {
     let cancelled = false;
-    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
-    const ratio = Math.max(0.05, fit * dpr);
+    // Raster at a fixed height and let CSS scale it to the on-screen size, so a
+    // thumbnail regenerates only when the scene or preset changes — not on every
+    // window resize (which changes `fit`).
+    const ratio = Math.min(1, 1440 / preset.h);
     enqueueThumb(() => renderSceneToCanvas(scene, preset, ratio))
       .then((canvas) => {
         if (!cancelled) setUrl(canvas.toDataURL('image/png'));
@@ -282,7 +284,7 @@ function SceneThumb({ scene, preset, fit, total }: { scene: Scene; preset: Devic
     return () => {
       cancelled = true;
     };
-  }, [scene, preset, fit]);
+  }, [scene, preset]);
 
   return (
     <SceneFrame scene={scene} isActive={false} total={total} fit={fit} W={W} H={H}>

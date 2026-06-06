@@ -73,7 +73,7 @@ export default function FontModal({ open, onClose }: { open: boolean; onClose: (
       <div {...dragHandleProps} className="flex items-center gap-2 px-3 py-2.5 border-b border-line select-none">
         <GripVertical size={15} className="text-muted" />
         <span className="font-semibold text-fg flex-1">Fonts</span>
-        <button onClick={onClose} className="p-1 rounded-md text-muted hover:text-fg hover:bg-panel2" title="Close">
+        <button onClick={onClose} className="p-1 rounded-md text-muted hover:text-fg hover:bg-panel2" title="Close" aria-label="Close">
           <X size={16} />
         </button>
       </div>
